@@ -1,0 +1,62 @@
+rules:
+  - id: fastapi-object-route-without-auth-dependency
+    languages: [python]
+    severity: WARNING
+    message: >
+      Route handler takes an object ID ($ID) but declares no Depends(...) or
+      Security(...) dependency, in its signature or on the route. Nothing
+      identifies the caller, so the handler cannot check who owns the object:
+      anyone who can reach the route can read or change any ID. Add an
+      authentication dependency (for example current_user = Depends(get_current_user))
+      and scope the lookup to that user. If the route is public on purpose,
+      or auth is applied on the router, mark it with a nosemgrep comment.
+    metadata:
+      category: security
+      cwe: "CWE-862: Missing Authorization"
+      owasp: "API1:2023 - Broken Object Level Authorization"
+      confidence: MEDIUM
+      references:
+        - https://fastapi.tiangolo.com/tutorial/security/
+        - https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @$APP.$METHOD(...)
+              def $FUNC(..., $ID: $TYPE, ...):
+                  ...
+          - pattern: |
+              @$APP.$METHOD(...)
+              def $FUNC(..., $ID, ...):
+                  ...
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|post|put|patch|delete)$
+      - metavariable-regex:
+          metavariable: $ID
+          regex: ^(id|.+_id)$
+      # a dependency in the signature
+      - pattern-not: |
+          @$APP.$METHOD(...)
+          def $FUNC(..., $DEP = Depends(...), ...):
+              ...
+      - pattern-not: |
+          @$APP.$METHOD(...)
+          def $FUNC(..., $DEP: $DT = Depends(...), ...):
+              ...
+      - pattern-not: |
+          @$APP.$METHOD(...)
+          def $FUNC(..., $DEP: $DT = Security(...), ...):
+              ...
+      - pattern-not: |
+          @$APP.$METHOD(...)
+          def $FUNC(..., $DEP: Annotated[..., Depends(...)], ...):
+              ...
+      - pattern-not: |
+          @$APP.$METHOD(...)
+          def $FUNC(..., $DEP: Annotated[..., Security(...)], ...):
+              ...
+      # a dependency on the route decorator
+      - pattern-not: |
+          @$APP.$METHOD(..., dependencies=[...], ...)
+          def $FUNC(...):
+              ...
