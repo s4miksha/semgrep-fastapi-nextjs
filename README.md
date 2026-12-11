@@ -20,6 +20,13 @@ not in a pentest six months later.
 | `fastapi-jwt-signature-verification-disabled` | `jwt.decode(...)` with signature verification turned off | ERROR | 347 |
 | `fastapi-hardcoded-secret-key` | signing/secret keys assigned a string literal | WARNING | 798 |
 | `fastapi-debug-true` | `debug=True` on the app or server | WARNING | 489 |
+| `fastapi-object-route-without-auth-dependency` | a route that takes an object ID but declares no `Depends()` / `Security()` dependency | WARNING | 862 |
+
+The auth-dependency rule is a heuristic: it flags a missing caller identity, not a missing
+ownership check, and it cannot see dependencies set on the router or the app. Treat a hit as
+"look here", and silence intentional public routes with `# nosemgrep`. Whether a logged-in user
+can reach someone else's object still needs a dynamic test
+([fastapi-authz-probe](https://github.com/s4miksha/fastapi-authz-probe)).
 
 ### Next.js (TypeScript / JavaScript / JSX)
 
